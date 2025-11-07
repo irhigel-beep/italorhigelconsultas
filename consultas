@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abrindo WhatsApp…</title>
+  <meta name="description" content="Página segura para abrir o WhatsApp com fallback automático.">
+  <style>
+    :root{
+      --bg:#0b0c10;
+      --card:#121317;
+      --text:#e9eef3;
+      --muted:#a7b1bb;
+      --accent:#3aa3ff;
+      --ok:#2ecc71;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 70% -10%, #18202a 0%, transparent 60%),
+                  radial-gradient(800px 400px at -10% 100%, #121a22 0%, transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      display:flex;align-items:center;justify-content:center;
+      padding:24px;
+    }
+    .card{
+      width:100%;
+      max-width:520px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:24px;
+      padding:28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      backdrop-filter: blur(6px);
+      text-align:center;
+    }
+    h1{font-size:1.35rem; margin:0 0 6px 0;}
+    p{margin:10px 0; color:var(--muted)}
+    .row{display:flex; gap:12px; justify-content:center; margin-top:14px; flex-wrap:wrap;}
+    .btn{
+      appearance:none; border:0;
+      background:#1d222a; color:var(--text);
+      padding:12px 16px; border-radius:12px;
+      text-decoration:none; font-weight:600;
+      display:inline-flex; align-items:center; gap:8px;
+      transition:.2s transform ease, .2s background ease, .2s box-shadow ease;
+      box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    }
+    .btn:hover{ transform: translateY(-1px); background:#242a33;}
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{ background:var(--accent); color:#0b1220; box-shadow:0 10px 24px rgba(58,163,255,.35);}
+    .btn.primary:hover{ filter:brightness(1.05);}
+    .hint{font-size:.9rem; margin-top:10px;}
+    .success{ color: var(--ok); display:none; margin-top:10px;}
+    .spinner{
+      width:28px;height:28px;border-radius:50%;
+      border:3px solid rgba(255,255,255,.15);
+      border-top-color:var(--accent);
+      animation: spin 1s linear infinite;
+      margin:10px auto 12px;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .small{font-size:.8rem;color:#94a3b8;margin-top:14px}
+    code{background:rgba(255,255,255,.06);padding:2px 6px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-live="polite">
+    <h1>Estamos abrindo seu WhatsApp…</h1>
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Se não abrir em até 2 segundos, use um dos botões abaixo.</p>
+
+    <div class="row">
+      <a id="btn-open" class="btn primary" href="#">Abrir no WhatsApp</a>
+      <a id="btn-web" class="btn" href="#" rel="noopener">Abrir no navegador</a>
+    </div>
+
+    <p class="hint">Dica: em alguns apps (como TikTok), toque em <b>“Abrir no navegador”</b> e tente novamente.</p>
+    <p id="ok" class="success">✅ Solicitação enviada para o app.</p>
+    <p class="small">Suporte: <code>5516982550669</code></p>
+  </main>
+
+<script>
+(function(){
+  const phone = "5516982550669";
+  const msg = encodeURIComponent("Olá, quero saber sobre consultas");
+
+  const waScheme = `whatsapp://send?phone=${phone}&text=${msg}`;
+  const waMe = `https://wa.me/${phone}?text=${msg}`;
+  const intentAndroid = `intent://send?phone=${phone}&text=${msg}#Intent;package=com.whatsapp;scheme=whatsapp;end`;
+
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  const btnOpen = document.getElementById("btn-open");
+  const btnWeb  = document.getElementById("btn-web");
+  const ok = document.getElementById("ok");
+
+  btnOpen.href = waScheme;
+  btnWeb.href = waMe;
+
+  let fallbackTimer;
+
+  function tryOpen(url){
+    window.location.href = url;
+  }
+
+  function start(){
+    // Estratégia em camadas:
+    // 1) Android → Intent (quando permitido em navegadores)
+    if(isAndroid){
+      tryOpen(intentAndroid);
+      setTimeout(()=> tryOpen(waScheme), 220);
+    }else{
+      // 2) iOS/Outros → Esquema nativo
+      tryOpen(waScheme);
+    }
+
+    // 3) Fallback final para wa.me
+    fallbackTimer = setTimeout(()=> {
+      window.location.href = waMe;
+    }, 1400);
+  }
+
+  // Se o usuário clicar manualmente
+  btnOpen.addEventListener("click", function(e){
+    e.preventDefault();
+    clearTimeout(fallbackTimer);
+    tryOpen(waScheme);
+    setTimeout(()=> ok.style.display="block", 250);
+  });
+
+  // Inicia automaticamente
+  start();
+})();
+</script>
+</body>
+</html>
